@@ -105,6 +105,7 @@ omit=["src/psfsim/_version.py"]
 [tool.setuptools.package-data]
 "psfsim.data" = [
     "cycle10_perturbations.csv",
+    "cycle261021_perturbations.csv",
     "fpos.dat",
     "mirror_Ag_C_corrected.csv",
     "wim_zernikes_cycle9.csv.gz",

@@ -9,7 +9,7 @@ from astropy.io import fits
 
 from . import wfi_data, zernike
 from .basis import basis_set_cy10
-from .perturbations import cycle10_perturbations
+from .perturbations import cycle10_perturbations, cycle261021_perturbations
 from .romantrace import RomanRayBundle, fratio_scale
 from .wfi_coordinate_transformations import from_fpa_to_angle, from_sca_to_fpa
 
@@ -329,6 +329,9 @@ class GeometricOptics:
         self.perturbations = None
         if cycle == 10:
             self.perturbations = {"arr": cycle10_perturbations(use_filter), "basis": basis_set_cy10}
+        if cycle == 261021:
+            # same basis set as cycle 10, that's not a typo
+            self.perturbations = {"arr": cycle261021_perturbations(use_filter), "basis": basis_set_cy10}
         if perturbations is not None:
             self.perturbations = perturbations
         if (cycle < 10) and (self.ghost):
@@ -583,7 +586,7 @@ class GeometricOptics:
         The method is:
 
         - in Cycle 9, looks up the Zernike modes
-        - in Cycle 10, uses the perturbation model
+        - in Cycle 10 and above, uses the perturbation model
 
         Returns
         -------
@@ -594,7 +597,7 @@ class GeometricOptics:
         """
 
         # Cycle 10
-        if self.cycle == 10:
+        if self.cycle >= 10:
             # I don't expect people will use this, but it prevents an error.
             if not use_ray_trace:
                 warnings.warn("using Cycle 10 without ray trace!")

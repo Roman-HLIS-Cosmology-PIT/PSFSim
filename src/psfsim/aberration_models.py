@@ -251,6 +251,7 @@ def extract_basis_coefs(
     fpos=None,
     return_delta_zernike=False,
     cycle=10,
+    siaf=None,
 ):
     """
     Computes basis coefficients from a Zernike file.
@@ -288,6 +289,8 @@ def extract_basis_coefs(
         Returns the list of Zernike errors.
     cycle : int, optional
         The cycle number to use for the optical offsets.
+    siaf : pysiaf.Siaf, optional
+        If provided, replaces the astrometric distortion in the input file with the SIAF file given.
 
     Returns
     -------
@@ -318,7 +321,11 @@ def extract_basis_coefs(
     # Extract input file and columns
     indata = np.loadtxt(infile, delimiter=",", skiprows=1)
     with open(infile, "r") as f:
-        header = f.readline().strip().split(",")
+        _hdr = f.readline()
+    if _hdr[0] == "#":
+        _hdr = _hdr[1:]
+    header = _hdr.strip().split(",")
+    print(header)
     idx_wl = header.index("wavelength")
     w = indata[:, idx_wl]
     indata = indata[np.where(np.abs(w - np.median(w)) < 0.01), :].reshape((npos, -1))
@@ -330,8 +337,37 @@ def extract_basis_coefs(
     pos_table[:, 0] = indata[:, header.index("global_x")]
     pos_table[:, 1] = indata[:, header.index("global_y")]
     pos_ref = np.zeros((npos, 2))
+
+    # SIAF replacement, if requested
+    if siaf is not None:
+        # field center
+        v2c, v3c = siaf["WFI_CEN"].idl_to_tel(0, 0)
+        v2u, v3u = siaf["WFI_CEN"].idl_to_tel(0, 120)
+        orient = np.arctan2(v3u - v3c, v2u - v2c)  # orientation of WFI +Y relative to V2/V3
+
+        # loop over field positions
+        for j in range(npos):
+            sca = int(indata[j, header.index("sca")])
+
+            # These are in Python format where the lower-left is (0, 0), the "+1" to
+            # PySIAF's Fortran format is in the rsiaf call.
+            sci_x = -100.0 * indata[j, header.index("local_x")] + 2043.5
+            sci_y = 100.0 * indata[j, header.index("local_y")] + 2043.5
+            v2, v3 = siaf[f"WFI{sca:02d}_FULL"].sci_to_tel(sci_x + 1, sci_y + 1)  # arcsec
+            dv2, dv3 = v2 - v2c, v3 - v3c
+            fpos[j, 0] = (dv2 * np.sin(orient) - dv3 * np.cos(orient)) / 3600.0
+            fpos[j, 1] = -(dv2 * np.cos(orient) + dv3 * np.sin(orient)) / 3600.0
+
     for j in range(npos):
-        RB = RomanRayBundle(fpos[j, 0], fpos[j, 1], nn, use_filter, hasE=False, cycle=cycle)
+        RB = RomanRayBundle(
+            fpos[j, 0],
+            fpos[j, 1],
+            nn,
+            use_filter,
+            hasE=False,
+            cycle=cycle,
+            force_sca=int(indata[j, header.index("sca")]),
+        )
         pos_ref[j, :] = RB.x_out
     dpos = pos_table - pos_ref
     if verbose:

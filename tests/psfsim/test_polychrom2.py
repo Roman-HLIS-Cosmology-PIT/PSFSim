@@ -75,6 +75,12 @@ def test_diff():
     err = np.amax(np.abs(arr9 - arr10))
     assert err < 0.15 * np.amax(arr10)
 
+    d261021 = _h(cycle=261021) - arr10
+    assert 1.0e-4 < np.amax(d261021) < 1.5e-4
+    assert -1.5e-4 < np.amin(d261021) < -1.0e-4
+    d261021[111:139, 111:139] = 0.0
+    assert np.all(np.abs(d261021)) < 2.0e-5
+
 
 def test_psf_2x2bin():
     """Test that 2x2 binning works."""

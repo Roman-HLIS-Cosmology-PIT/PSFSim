@@ -10,11 +10,11 @@ from importlib.resources import files
 import numpy as np
 
 
-def _load_cycle10():
-    """Makes a dictionary with the Cycle 10 data."""
+def _load_cycle(cy):
+    """Makes a dictionary with the data from that cycle."""
 
     # the data itself
-    infile = files("psfsim.data").joinpath("cycle10_perturbations.csv")  # reads data directory
+    infile = files("psfsim.data").joinpath(f"cycle{cy:d}_perturbations.csv")  # reads data directory
     perturbations = np.loadtxt(infile, delimiter=",", comments="#") * 1.0e-6  # convert from nm to mm
 
     # now read the header to get the order of the filters
@@ -34,7 +34,8 @@ def _load_cycle10():
 
 
 # load the data
-cycle10data = _load_cycle10()
+cycle10data = _load_cycle(10)
+cycle261021data = _load_cycle(261021)
 
 
 def cycle10_perturbations(use_filter):
@@ -54,3 +55,22 @@ def cycle10_perturbations(use_filter):
     """
 
     return cycle10data["data"][:, cycle10data["columns"][use_filter[0]]]
+
+
+def cycle261021_perturbations(use_filter):
+    """
+    Gets the perturbation vector for the designated filter.
+
+    Parameters
+    ----------
+    use_filter : str
+        The filter name (starts with unique letter: Y, J, etc.)
+
+    Returns
+    -------
+    np.ndarray
+        The perturbations (in mm) for that filter.
+
+    """
+
+    return cycle261021data["data"][:, cycle261021data["columns"][use_filter[0]]]
