@@ -72,7 +72,7 @@ def _residuals(p, cycle):
     rc, dz, dpos = extract_basis_coefs(
         "tmpdir/zernikes.csv",
         "H",
-        nn=64,
+        nn=40,
         return_coefs=True,
         verbose=False,
         fpos=FPOSLIST[0],
@@ -235,4 +235,4 @@ def _run(infile, cycle, nstep):
         print("")
 
 
-_run(sys.argv[1], int(sys.argv[2]), 16)
+_run(sys.argv[1], int(sys.argv[2]), 50)
