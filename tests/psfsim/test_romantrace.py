@@ -112,3 +112,19 @@ def test_apply_lanczos_reweighting():
     # Assertions
     assert new_values.shape == (num_bdy,), f"Expected shape ({num_bdy},), got {new_values.shape}"
     assert np.allclose(new_values, 0.8, atol=0.1), "Values should be close to 0.8"
+
+
+def test_RomanRayBundle_siaf():
+    """Test RomanRayBundle against SIAF."""
+
+    rb = romantrace.RomanRayBundle(
+        xan=4.021932898945959067e-01,
+        yan=8.755738034043364371e-02,
+        N=32,
+        usefilter="H",
+        wl=1.58e-3,
+        cycle=261021,
+    )
+    assert rb.sca == 18
+    assert np.abs(rb.x_out[0] - 133.08) < 0.005
+    assert np.abs(rb.x_out[1] + 30.62) < 0.005
