@@ -1166,6 +1166,7 @@ def _RomanRayBundle(
     fbias_offset = offsets[cycle]["fbias_offset"]
     fpa_offset = offsets[cycle]["fpa_offset"]
     sm_offset = offsets[cycle]["sm_offset"]
+    chip_offsets = offsets[cycle].get("chip_offsets", None)
 
     wlref = {
         "R": 0.00062,
@@ -1574,6 +1575,15 @@ def _RomanRayBundle(
         _subxyFPA, _, _ = RB.intersect_surface(TrFPA, Rinv=0.0, K=0.0, update=False)
         cut = (N - 3) // 2
         RB.sca = get_closest_sca_from_fpa(np.mean(_subxyFPA[cut:-cut, cut:-cut, :], axis=(0, 1)))
+
+    # this allows us to insert a translation/rotation on each chip
+    if not idealgeom and chip_offsets is not None:
+        pos = scapos[RB.sca - 1]  # remember SCA counting starts at 1
+        dx, dy, cde = tuple(chip_offsets[RB.sca - 1])
+        cde_radians = cde * np.pi / 180.0
+        dx += (1.0 - np.cos(cde_radians)) * pos[0] + np.sin(cde_radians) * pos[1]
+        dy += (1.0 - np.cos(cde_radians)) * pos[1] - np.sin(cde_radians) * pos[0]
+        TrFPA = TrFPA @ build_transform_matrix(xde=dx, yde=dy, cde=cde)
 
     xyFPA, _, _ = RB.intersect_surface(TrFPA, Rinv=0.0, K=0.0, update=True)
     if savexy:
