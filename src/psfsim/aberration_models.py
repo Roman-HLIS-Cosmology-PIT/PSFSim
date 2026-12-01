@@ -359,6 +359,7 @@ def extract_basis_coefs(
             fpos[j, 1] = -(dv2 * np.cos(orient) + dv3 * np.sin(orient)) / 3600.0
 
     for j in range(npos):
+        sca = int(indata[j, header.index("sca")])
         RB = RomanRayBundle(
             fpos[j, 0],
             fpos[j, 1],
