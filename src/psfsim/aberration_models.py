@@ -359,7 +359,7 @@ def extract_basis_coefs(
             fpos[j, 1] = -(dv2 * np.cos(orient) + dv3 * np.sin(orient)) / 3600.0
 
     for j in range(npos):
-        sca = int(indata[j, header.index("sca")])
+        force_sca = int(indata[j, header.index("sca")]) if siaf is not None else None
         RB = RomanRayBundle(
             fpos[j, 0],
             fpos[j, 1],
@@ -367,7 +367,7 @@ def extract_basis_coefs(
             use_filter,
             hasE=False,
             cycle=cycle,
-            force_sca=int(indata[j, header.index("sca")]),
+            force_sca=force_sca,
         )
         pos_ref[j, :] = RB.x_out
     dpos = pos_table - pos_ref
