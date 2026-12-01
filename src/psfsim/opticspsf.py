@@ -8,7 +8,7 @@ import pandas as pd
 from astropy.io import fits
 
 from . import wfi_data, zernike
-from .basis import basis_set_cy10
+from .basis import basis_set_cy10, basis_set_cy261021
 from .perturbations import cycle10_perturbations, cycle261021_perturbations
 from .romantrace import RomanRayBundle, fratio_scale
 from .wfi_coordinate_transformations import from_fpa_to_angle, from_sca_to_fpa
@@ -318,7 +318,12 @@ class GeometricOptics:
 
         # Get angular coordinates
         self.xan, self.yan = from_fpa_to_angle(
-            self.posOut, wavelength=self.wavelength, ray_trace=ray_trace, use_filter=use_filter
+            self.posOut,
+            wavelength=self.wavelength,
+            ray_trace=ray_trace,
+            use_filter=use_filter,
+            cycle=cycle,
+            force_sca=scanum,
         )
 
         self.use_filter = use_filter
@@ -330,8 +335,7 @@ class GeometricOptics:
         if cycle == 10:
             self.perturbations = {"arr": cycle10_perturbations(use_filter), "basis": basis_set_cy10}
         if cycle == 261021:
-            # same basis set as cycle 10, that's not a typo
-            self.perturbations = {"arr": cycle261021_perturbations(use_filter), "basis": basis_set_cy10}
+            self.perturbations = {"arr": cycle261021_perturbations(use_filter), "basis": basis_set_cy261021}
         if perturbations is not None:
             self.perturbations = perturbations
         if (cycle < 10) and (self.ghost):
@@ -619,7 +623,11 @@ class GeometricOptics:
         # print(np.where(mask1 == True))
         localx = mydata["local_x"][mask1]
         localy = mydata["local_y"][mask1]
-        points = np.stack((localx, localy)).T
+        # The aberrations in "wim_zernikes_cycle9.csv.gz" are given at positions local_x and local_y,
+        # which are in FPA coordinate frame (relative to the SCA center).
+        # Since self.scax, self.scay are in analysis frame, we must rotate the local_x and local_y
+        # by 180 degrees (equivalent to a minus sign in each) to land in the correct place.
+        points = np.stack((-localx, -localy)).T
         # print(points)
         path_diff = 0
         for i in range(22):

@@ -63,6 +63,12 @@ The scripts that computed these are in the folders (note these scripts are not r
 
   - `convert_cycle10.py <../scripts/cycle10/convert_cycle10.py>`_ : Generates the best-fit surface perturbations. (The resulting files are in ``src/psfsim/data/cycle10_perturbations.csv``; that is a csv file where each column represents a filter band, and the rows represent each of the surface perturbation modes; there are 130 in total for Cycle 10.)
 
+- `Cycle 261021 <../scripts/flight/>`_
+
+  - `fit_offsets.py <../scripts/flight/fit_offsets.py>`_ : Fits the offset parameters (given the SIAF file and cycle number).
+
+  - `convert_z210.py <../scripts/flight/convert_z210.py>`_ : Generates the best-fit surface perturbations ( for up to Zernike 210 over 25 points per SCA). The resulting files are in ``src/psfsim/data/cycle261021_perturbations.csv``, with 310 modes in ``basis_set_cy261021`` (Cycle 10 basis with the M1 Zernike order raised from 6 to 19).
+
 Cycles >=10 have built-in perturbations. In several functions, including the constructors for the 
 classes ``psfsim.opticspsf.GeometricOptics`` and ``psfsim.psfobject.PSFObject``, and the 
 ``compute_poly_psf`` method of ``psfsim.polychrom.PolychromaticPSF``, the time dependence is specified 
