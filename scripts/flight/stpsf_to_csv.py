@@ -1,6 +1,6 @@
 """Script to write the cycle 261021 aberration tables from STPSF in the layout read by ``convert_z210.py``.
 
-The cycle 261021 Zernike tables can be found in the STPSD data files (version 2.3.0),
+The cycle 261021 Zernike tables can be found in the STPSF data files (version 2.3.0),
 after downloading look at the folder ``stpsf-data/WFI/aberrations/``, there are files
 ``{filter}_25fields_zernike_Z210_multiwavelength.csv``, with one file per filter.
 ``extract_basis_coefs`` reads tables in the layout of the Project's earlier tables (e.g.
