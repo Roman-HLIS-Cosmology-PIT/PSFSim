@@ -614,7 +614,7 @@ class RayBundle:
             # also update histories if save_bundle_history set to True
             if self.save_bundle_history:
                 self.location_history.append(self.x[:,:,1:4].copy())
-                self.momentum_history.append(self.x[:,:,1:4].copy())
+                self.momentum_history.append(self.p[:,:,1:4].copy())
 
         pos_object = xs_[:, :, 1:3]
         dir_global = RayBundle.MV(Trf, norm)
