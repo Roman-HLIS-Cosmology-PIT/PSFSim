@@ -20,7 +20,7 @@ Requires the directories:
 
 - ``indata/`` : where to write output files of the form: ``WIM_{filter}_zernikes_cycle261021.csv`` etc.
 
-To fit fewer Zernikes, set ``jmax`` to a smaller value, the default is to use all 210 zernike modes.
+To fit fewer Zernikes, set ``jmax`` to a smaller value, the default is to use all 210.
 
 """
 
