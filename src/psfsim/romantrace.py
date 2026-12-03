@@ -611,9 +611,10 @@ class RayBundle:
         # return to standard coords
         if update:
             self.x = self.x + L[:, :, None] * self.p
-            # also update trace_history if save_trace_history set to True
-            if self.save_trace_history:
-                self.trace_history.append(self.x[:,:,1:4].copy())
+            # also update histories if save_bundle_history set to True
+            if self.save_bundle_history:
+                self.location_history.append(self.x[:,:,1:4].copy())
+                self.momentum_history.append(self.x[:,:,1:4].copy())
 
         pos_object = xs_[:, :, 1:3]
         dir_global = RayBundle.MV(Trf, norm)
@@ -1085,7 +1086,7 @@ def _RomanRayBundle(
     outsca=None,
     errs=None,
     savexy=False,
-    save_trace_history=False,
+    save_bundle_history=False,
 ):
     """
     Carries out trace through RST optics.
@@ -1189,7 +1190,7 @@ def _RomanRayBundle(
         hires=hires,
         ovsamp=ovsamp,
         idealgeom=idealgeom,
-        save_trace_history=save_trace_history,
+        save_bundle_history=save_bundle_history,
     )
     if errs is not None and not isinstance(errs, dict):
         raise ValueError("errs must be a dictionary or None")
