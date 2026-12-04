@@ -1,0 +1,48 @@
+# Roman WFI detector-native geometric throughput configuration.
+# Relative output paths are resolved against this YAML file's directory.
+
+# Optical configuration
+FILTER: "J"
+IDEAL_GEOM: false
+THROUGHPUT_GHOSTPATH: false
+THROUGHPUT_RAYBUNDLE_WIDTH_MM: 2500.0
+
+# Detector geometry
+THROUGHPUT_PIXEL_SIZE_MM: 0.010
+THROUGHPUT_DETECTOR_NPIX: 4096
+THROUGHPUT_SUPERPIXEL_NPIX: 128
+SELECTED_SCAS: null  # null = all 18; e.g. [1, 17, 18]
+SUPERPIXEL_STEP: 1  # 1 = 32x32, 2 = 16x16, 4 = 8x8 per SCA
+
+# Entrance-pupil sampling
+THROUGHPUT_RAYBUNDLE_SIDELENGTH: 30  # 900 nominal rays per final trace
+SOLVER_RAYBUNDLE_SIDELENGTH: 8
+
+# Inverse seed calibration and field solver bounds (degrees)
+SEED_XAN_MIN: -0.45
+SEED_XAN_MAX: 0.45
+SEED_YAN_MIN: -0.45
+SEED_YAN_MAX: 0.45
+SEED_GRID_N: 9
+
+# Least-squares settings
+FIELD_SOLVER_XTOL: 1.0e-7
+FIELD_SOLVER_FTOL: 1.0e-7
+FIELD_SOLVER_GTOL: 1.0e-7
+FIELD_SOLVER_MAX_NFEV: 20
+MAX_ACCEPTABLE_LANDING_ERROR_MM: 0.10  # diagnostic; rows are retained
+
+# Execution and checkpoint controls
+MAX_LOCATIONS: null  # null = entire requested grid
+CHECKPOINT_EVERY: 100  # 0 disables periodic saves, not final/interrupt saves
+PROGRESS_EVERY: 1
+RESUME_FROM_CHECKPOINT: false
+RETRY_FAILED: false  # with resume: reprocess rows where trace_ok is false
+OVERWRITE: false  # protects previous outputs on a fresh run
+
+# Output files
+THROUGHPUT_CHECKPOINT_PATH: "roman_wfi_geometric_throughput_superpixels_checkpoint.csv"
+THROUGHPUT_OUTPUT_PATH: "roman_wfi_geometric_throughput_superpixels.csv"
+SCA_SUMMARY_OUTPUT_PATH: "sca_throughput_summary_df_128by128_test.csv"
+# Optional reduced-column table matching throughput_table_df in the notebook.
+THROUGHPUT_TABLE_PATH: null
