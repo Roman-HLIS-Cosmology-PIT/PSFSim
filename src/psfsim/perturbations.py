@@ -27,6 +27,10 @@ def _load_cycle(cy):
             col[c] = j
             j += 1
 
+    # legacy scaling from Cycle 10 file
+    if cy == 10:
+        perturbations[-25:, :] *= 8.0 * 7.935**2
+
     return {
         "columns": col,  # dictionary mapping filter letters to columns
         "data": perturbations,  # in mm

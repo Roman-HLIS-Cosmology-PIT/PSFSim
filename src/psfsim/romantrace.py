@@ -901,9 +901,9 @@ class RayBundle:
             modes = b.basis(xy[:, :, 0], xy[:, :, 1])
             for j in range(b.N):
                 if "grad" in gd and gd["grad"] is not None:
-                    gd["grad"][:, :, b.start + j] += dncostheta * modes[:, :, j] * 8.0 * fratio_scale**2
+                    gd["grad"][:, :, b.start + j] += dncostheta * modes[:, :, j]
                 if "arr" in gd and gd["arr"] is not None:
-                    self.s += dncostheta * modes[:, :, j] * 8.0 * fratio_scale**2 * gd["arr"][b.start + j]
+                    self.s += dncostheta * modes[:, :, j] * gd["arr"][b.start + j]
             del modes  # save some space
 
         # new direction
@@ -1544,7 +1544,11 @@ def _RomanRayBundle(
         RB.intersect_surface_and_reflect(S2, Rinv=Rinv2, K=K2, activeZone=activeZone2)
         _, _, L = RB.intersect_surface(S1, Rinv=Rinv1, K=K1, update=False)
         RB.s += L * (n_Infrasil301(wl) - n_Infrasil301(wlref))
-        RB.intersect_surface_and_reflect(S1, Rinv=Rinv1, K=K1, activeZone=activeZone1, gd=gd1)
+        gd_ghost = gd1
+        # this is a hack for compatibility with Cycle 10 conventions: it's not needed in the flight versions
+        if cycle == 10 and grad:
+            gd_ghost = {"grad": RB.grad, "arr": arr / 8.0 / fratio_scale**2, "surface": "S1", "basis_set": errs["basis"]} 
+        RB.intersect_surface_and_reflect(S1, Rinv=Rinv1, K=K1, activeZone=activeZone1, gd=gd_ghost)
 
     # down here is the refract through S2
     _, _, L = RB.intersect_surface(S2, Rinv=Rinv2, K=0.0, update=False)

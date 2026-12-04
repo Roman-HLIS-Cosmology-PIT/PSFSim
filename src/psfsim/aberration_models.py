@@ -460,6 +460,7 @@ def extract_basis_coefs(
     if m_ < nmax - nmin:
         assert ValueError("Too many surface modes to constrain with these Zernikes.")
     U, S, Vh = np.linalg.svd(Tfit, full_matrices=False, compute_uv=True)
+    # fits.PrimaryHDU(Tfit).writeto("tfit.fits")
 
     S_pseudoinv = np.where(smin < S, 1.0 / S, 0.0)
     delta_pars = Vh.T @ np.diag(S_pseudoinv) @ U.T @ delta_zernike[:, c:].ravel()
