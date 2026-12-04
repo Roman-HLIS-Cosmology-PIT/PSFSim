@@ -79,11 +79,11 @@ Place the script and its companion configuration together, for example:
    |   `-- README.rst
    `-- ...
 
-Activate the Python environment containing PSFSim (``hlab`` is an example):
+Activate the Python environment containing PSFSim (``myenv`` is an example):
 
 .. code-block:: bash
 
-   conda activate hlab
+   conda activate myenv
    conda install numpy pandas scipy pyyaml
 
 Alternatively, install the required general-purpose Python packages using pip
