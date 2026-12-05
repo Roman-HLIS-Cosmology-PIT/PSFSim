@@ -11,7 +11,15 @@ from .wfi_data import remove_tiptilt
 from .zernike import noll_to_zernike, zernike
 
 
-def aberration_gradients(use_filter="W", nn=128, subtract_offset=False, mask=False, basis=basis_set_default):
+def aberration_gradients(
+    use_filter="W",
+    nn=128,
+    subtract_offset=False,
+    mask=False,
+    basis=basis_set_default,
+    fpos=None,
+    cycle=10,
+):
     """
     Build a table of the derivatives of the wavefront error with respect to each surface mode.
 
@@ -27,6 +35,11 @@ def aberration_gradients(use_filter="W", nn=128, subtract_offset=False, mask=Fal
         Whether to null out masked regions.
     basis : psfsim.basis.RomanBasisSet, optional
         The basis set to use.
+    fpos : np.array of float, optional
+        If given, takes an array of shape (npos, 2) of field positions (otherwise defaults to its standard
+        list of 5 on each SCA).
+    cycle : int, optional
+        The cycle number to use for the optical offsets.
 
     Returns
     -------
@@ -38,11 +51,18 @@ def aberration_gradients(use_filter="W", nn=128, subtract_offset=False, mask=Fal
 
     """
 
-    fpos = np.loadtxt(files("psfsim.data").joinpath("fpos.dat"))
+    if fpos is None:
+        fpos = np.loadtxt(files("psfsim.data").joinpath("fpos.dat"))
 
     for j in range(np.shape(fpos)[0]):
         RB = RomanRayBundle(
-            fpos[j, 0], fpos[j, 1], nn, use_filter, hasE=False, errs={"grad": True, "basis": basis}
+            fpos[j, 0],
+            fpos[j, 1],
+            nn,
+            use_filter,
+            hasE=False,
+            errs={"grad": True, "basis": basis},
+            cycle=cycle,
         )
         if j == 0:
             n = np.shape(RB.grad)[-1]  # get number of basis modes
@@ -62,7 +82,13 @@ def aberration_gradients(use_filter="W", nn=128, subtract_offset=False, mask=Fal
 
 
 def aberration_transfer_matrix(
-    use_filter="W", nn=128, n_zernike=22, outdiagnostic=None, basis=basis_set_default
+    use_filter="W",
+    nn=128,
+    n_zernike=22,
+    outdiagnostic=None,
+    basis=basis_set_default,
+    fpos=None,
+    cycle=10,
 ):
     """
     Computes the transfer matrix from surface distortion modes to Zernikes.
@@ -79,6 +105,11 @@ def aberration_transfer_matrix(
         Output FITS file for diagnostics (for debugging only).
     basis : psfsim.basis.RomanBasisSet, optional
         The basis set to use.
+    fpos : np.array of float, optional
+        If given, takes an array of shape (npos, 2) of field positions (otherwise defaults to its standard
+        list of 5 on each SCA).
+    cycle : int, optional
+        The cycle number to use for the optical offsets.
 
     Returns
     -------
@@ -94,12 +125,19 @@ def aberration_transfer_matrix(
         raise ValueError("nn must be even")
 
     # first get the field positions
-    fpos = np.loadtxt(files("psfsim.data").joinpath("fpos.dat"))
+    if fpos is None:
+        fpos = np.loadtxt(files("psfsim.data").joinpath("fpos.dat"))
     npos = np.shape(fpos)[0]
 
     for j in range(npos):
         RB = RomanRayBundle(
-            fpos[j, 0], fpos[j, 1], nn, use_filter, hasE=False, errs={"grad": True, "basis": basis}
+            fpos[j, 0],
+            fpos[j, 1],
+            nn,
+            use_filter,
+            hasE=False,
+            errs={"grad": True, "basis": basis},
+            cycle=cycle,
         )
         if j == 0:
             n = np.shape(RB.grad)[-1]  # get number of basis modes
@@ -151,7 +189,9 @@ def aberration_transfer_matrix(
     return transfer, s_decomp
 
 
-def aberration_transfer_matrix_svd(use_filter="W", nn=128, n_zernike=22, basis=basis_set_default):
+def aberration_transfer_matrix_svd(
+    use_filter="W", nn=128, n_zernike=22, basis=basis_set_default, fpos=None, cycle=10
+):
     """
     Computes the SVD of the transfer matrix from surface distortion modes to Zernikes.
 
@@ -165,6 +205,11 @@ def aberration_transfer_matrix_svd(use_filter="W", nn=128, n_zernike=22, basis=b
         How many Zernikes to use?
     basis : psfsim.basis.RomanBasisSet, optional
         The basis set to use.
+    fpos : np.array of float, optional
+        If given, takes an array of shape (npos, 2) of field positions (otherwise defaults to its standard
+        list of 5 on each SCA).
+    cycle : int, optional
+        The cycle number to use for the optical offsets.
 
     Returns
     -------
@@ -179,7 +224,9 @@ def aberration_transfer_matrix_svd(use_filter="W", nn=128, n_zernike=22, basis=b
 
     """
 
-    T, _ = aberration_transfer_matrix(use_filter=use_filter, nn=nn, n_zernike=n_zernike, basis=basis)
+    T, _ = aberration_transfer_matrix(
+        use_filter=use_filter, nn=nn, n_zernike=n_zernike, basis=basis, fpos=fpos, cycle=cycle
+    )
     T = T.reshape((-1, np.shape(T)[-1]))
     (m, n) = np.shape(T)
     if m < n:
@@ -201,6 +248,10 @@ def extract_basis_coefs(
     verbose=True,
     return_coefs=False,
     basis=basis_set_default,
+    fpos=None,
+    return_delta_zernike=False,
+    cycle=10,
+    siaf=None,
 ):
     """
     Computes basis coefficients from a Zernike file.
@@ -231,6 +282,15 @@ def extract_basis_coefs(
         astrometric model computed by PSFSim and the table provided by the Project.
     basis : psfsim.basis.RomanBasisSet, optional
         The basis set to use.
+    fpos : np.array of float, optional
+        If given, takes an array of shape (npos, 2) of field positions (otherwise defaults to its standard
+        list of 5 on each SCA).
+    return_delta_zernike : bool, optional
+        Returns the list of Zernike errors.
+    cycle : int, optional
+        The cycle number to use for the optical offsets.
+    siaf : pysiaf.Siaf, optional
+        If provided, replaces the astrometric distortion in the input file with the SIAF file given.
 
     Returns
     -------
@@ -245,15 +305,27 @@ def extract_basis_coefs(
 
         where the 2nd axis has order x, y, focus.
 
+    np.ndarray, np.ndarray
+        If `return_delta_zernike` is provided and True, then also returns:
+
+        - a 2D array of Zernikes at the field position (1st axis) and Zernike component (2nd axis).
+        - a 2D array of the FPA position errors in mm at the field position (1st axis) and direction
+          (2nd axis, length 2). The sense of this is [tabulated - predicted].
+
     """
 
-    fpos = np.loadtxt(files("psfsim.data").joinpath("fpos.dat"))
+    if fpos is None:
+        fpos = np.loadtxt(files("psfsim.data").joinpath("fpos.dat"))
     npos = np.shape(fpos)[0]
 
     # Extract input file and columns
     indata = np.loadtxt(infile, delimiter=",", skiprows=1)
     with open(infile, "r") as f:
-        header = f.readline().strip().split(",")
+        _hdr = f.readline()
+    if _hdr[0] == "#":
+        _hdr = _hdr[1:]
+    header = _hdr.strip().split(",")
+    print(header)
     idx_wl = header.index("wavelength")
     w = indata[:, idx_wl]
     indata = indata[np.where(np.abs(w - np.median(w)) < 0.01), :].reshape((npos, -1))
@@ -265,8 +337,38 @@ def extract_basis_coefs(
     pos_table[:, 0] = indata[:, header.index("global_x")]
     pos_table[:, 1] = indata[:, header.index("global_y")]
     pos_ref = np.zeros((npos, 2))
+
+    # SIAF replacement, if requested
+    if siaf is not None:
+        # field center
+        v2c, v3c = siaf["WFI_CEN"].idl_to_tel(0, 0)
+        v2u, v3u = siaf["WFI_CEN"].idl_to_tel(0, 120)
+        orient = np.arctan2(v3u - v3c, v2u - v2c)  # orientation of WFI +Y relative to V2/V3
+
+        # loop over field positions
+        for j in range(npos):
+            sca = int(indata[j, header.index("sca")])
+
+            # These are in Python format where the lower-left is (0, 0), the "+1" to
+            # PySIAF's Fortran format is in the rsiaf call.
+            sci_x = -100.0 * indata[j, header.index("local_x")] + 2043.5
+            sci_y = 100.0 * indata[j, header.index("local_y")] + 2043.5
+            v2, v3 = siaf[f"WFI{sca:02d}_FULL"].sci_to_tel(sci_x + 1, sci_y + 1)  # arcsec
+            dv2, dv3 = v2 - v2c, v3 - v3c
+            fpos[j, 0] = (dv2 * np.sin(orient) - dv3 * np.cos(orient)) / 3600.0
+            fpos[j, 1] = -(dv2 * np.cos(orient) + dv3 * np.sin(orient)) / 3600.0
+
     for j in range(npos):
-        RB = RomanRayBundle(fpos[j, 0], fpos[j, 1], nn, use_filter, hasE=False)
+        force_sca = int(indata[j, header.index("sca")]) if siaf is not None else None
+        RB = RomanRayBundle(
+            fpos[j, 0],
+            fpos[j, 1],
+            nn,
+            use_filter,
+            hasE=False,
+            cycle=cycle,
+            force_sca=force_sca,
+        )
         pos_ref[j, :] = RB.x_out
     dpos = pos_table - pos_ref
     if verbose:
@@ -311,7 +413,14 @@ def extract_basis_coefs(
     input_zernikes[:, 2] += dpos[:, 1] / (4.0 * fratio_scale)
 
     # get transfer matrix
-    T, s_decomp = aberration_transfer_matrix(use_filter=use_filter, nn=nn, n_zernike=nz, basis=basis)
+    T, s_decomp = aberration_transfer_matrix(
+        use_filter=use_filter,
+        nn=nn,
+        n_zernike=nz,
+        basis=basis,
+        fpos=fpos,
+        cycle=cycle,
+    )
     # and null out data we won't use
     if use_filter[0] in remove_tiptilt:
         for ipos in remove_tiptilt[use_filter]:
@@ -336,6 +445,9 @@ def extract_basis_coefs(
         dpos2[:, :2] = dpos
         dpos2[:, 2] = delta_zernike[:, 3]  # focus
         coefs2, resids2 = np.linalg.lstsq(A, dpos2)[:2]
+
+        if return_delta_zernike:
+            return coefs2, delta_zernike, dpos
         return coefs2
 
     # SVD of the free parameters
@@ -390,6 +502,9 @@ def extract_basis_coefs(
         print("rms residual =", (np.sum(delta_zernike[:, 3:] ** 2) / npos) ** 0.5 * 1.0e6, "nm")
         for j in range(1, len(delta_zernike[0, :])):
             print(f"{j+1} {np.mean(delta_zernike[:, j])} {np.std(delta_zernike[:, j])}")
+
+    if return_delta_zernike:
+        return pars, delta_zernike, dpos
 
     return pars
 
