@@ -326,6 +326,9 @@ class RayBundle:
         Oversamples cells in the entrance pupil by this factor; only used if `hires` is given.
     idealgeom : bool, optional
         Forces the design model rather than with the best-fit offsets.
+    save_bundle_history : bool, optional
+        Adds location_history and momentum_history attributes to the ray bundle so it can track
+        its locations and momenta along its path.
 
     Attributes
     ----------
@@ -356,6 +359,10 @@ class RayBundle:
         The electric field (optional, 4D: 2D for array, 1D for input pol, 1D for output pol).
         Shape is (`N1`, `N2`, 2, 2).
         None if not used.
+    location_history : list
+        A list of ray positions (from self.x) along the ray bundle's total path.
+    momentum_history : list
+        A list of ray momenta (from self.p) along the ray bundle's total path.
 
     Methods
     -------
@@ -444,6 +451,7 @@ class RayBundle:
         hires=None,
         ovsamp=6,
         idealgeom=True,
+        save_bundle_history=False,
     ):
         if jacobian is None:
             jacobian = np.array([[1, 0], [0, 1]])
@@ -509,8 +517,14 @@ class RayBundle:
                 )
                 @ field_bias
             )
+        # the following transformations take you from WFI field coordinates to PCS coordinates
         self.x = RayBundle.MiV(field_bias, self.x)
         self.p = RayBundle.MiV(field_bias, self.p)
+
+        self.save_bundle_history = save_bundle_history
+        if save_bundle_history:
+            self.location_history = [self.x[:,:,1:4].copy()]
+            self.momentum_history = [self.p[:,:,1:4].copy()]
 
         # if requested, build the E-field
         if hasE:
@@ -597,6 +611,10 @@ class RayBundle:
         # return to standard coords
         if update:
             self.x = self.x + L[:, :, None] * self.p
+            # also update histories if save_bundle_history set to True
+            if self.save_bundle_history:
+                self.location_history.append(self.x[:,:,1:4].copy())
+                self.momentum_history.append(self.p[:,:,1:4].copy())
 
         pos_object = xs_[:, :, 1:3]
         dir_global = RayBundle.MV(Trf, norm)
@@ -1069,6 +1087,7 @@ def _RomanRayBundle(
     outsca=None,
     errs=None,
     savexy=False,
+    save_bundle_history=False,
 ):
     """
     Carries out trace through RST optics.
@@ -1172,6 +1191,7 @@ def _RomanRayBundle(
         hires=hires,
         ovsamp=ovsamp,
         idealgeom=idealgeom,
+        save_bundle_history=save_bundle_history,
     )
     if errs is not None and not isinstance(errs, dict):
         raise ValueError("errs must be a dictionary or None")
