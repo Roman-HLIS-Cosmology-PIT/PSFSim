@@ -74,4 +74,6 @@ for filter in wfi_filters:
     fmt = ["%d", "%.6f", "%d"] + ["%.8f"] * 4 + ["%.10e"] * jmax
     np.savetxt(outfile, out, delimiter=",", header=",".join(names), comments="", fmt=fmt)
 
-    print(f"FILTER {filter}{wfi_filters[filter]}: {len(sca)} points, {wavelength:.4f} micron, Z1-Z{jmax} -> {outfile}")
+    print(
+        f"FILTER {filter}{wfi_filters[filter]}: {len(sca)} points, {wavelength:.4f} micron, Z1-Z{jmax} -> {outfile}"
+    )

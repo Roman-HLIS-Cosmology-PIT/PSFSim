@@ -1547,7 +1547,12 @@ def _RomanRayBundle(
         gd_ghost = gd1
         # this is a hack for compatibility with Cycle 10 conventions: it's not needed in the flight versions
         if cycle == 10 and grad:
-            gd_ghost = {"grad": RB.grad, "arr": arr / 8.0 / fratio_scale**2, "surface": "S1", "basis_set": errs["basis"]} 
+            gd_ghost = {
+                "grad": RB.grad,
+                "arr": arr / 8.0 / fratio_scale**2,
+                "surface": "S1",
+                "basis_set": errs["basis"],
+            }
         RB.intersect_surface_and_reflect(S1, Rinv=Rinv1, K=K1, activeZone=activeZone1, gd=gd_ghost)
 
     # down here is the refract through S2
