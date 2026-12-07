@@ -77,7 +77,7 @@ class PolychromaticPSF:
         reflect=False,
         req_in_bandpass=True,
         centerpix=True,
-        cycle=10,
+        cycle=261021,
         mjd=None,
         perturbations=None,
         idealmirror=False,

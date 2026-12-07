@@ -275,7 +275,7 @@ class GeometricOptics:
         ray_trace=True,
         pixelsampling=1.00,
         a_lanczos=3,
-        cycle=9,
+        cycle=261021,
         mjd=None,
         ghost=False,
         idealmirror=False,

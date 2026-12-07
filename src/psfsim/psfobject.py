@@ -130,7 +130,7 @@ class PSFObject:
         detector_thickness=2,
         zlen=20,
         interference_filter=None,
-        cycle=9,
+        cycle=261021,
         mjd=None,
         ghost=False,
         idealmirror=False,
