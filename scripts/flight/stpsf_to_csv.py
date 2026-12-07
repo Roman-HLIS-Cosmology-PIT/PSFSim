@@ -1,9 +1,5 @@
 """Script to write the cycle 261021 aberration tables from STPSF in the layout read by
-<<<<<<< HEAD
 ``convert_cy261021.py``.
-=======
-``convert_cy261021.py``.git p
->>>>>>> 4db04da (Pulled previous change)
 
 The cycle 261021 Zernike tables can be found in the STPSF data files (version 2.3.0),
 after downloading look at the folder ``stpsf-data/WFI/aberrations/``, there are files
@@ -17,8 +13,7 @@ after downloading look at the folder ``stpsf-data/WFI/aberrations/``, there are 
 - Zernikes are converted from meters -> waves and wavelength from nm -> microns.
 - Only keep one wavelength per file (the effective wavelength), as this is the
   only one ``extract_basis_coefs`` uses.
- uses.
- - The tables' own field-angle columns are not used: the fit takes the field angles from the SIAF.
+- The tables' own field-angle columns are not used: the fit takes the field angles from the SIAF.
 
 Requires the directories:
 
