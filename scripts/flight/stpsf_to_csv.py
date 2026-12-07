@@ -1,4 +1,4 @@
-"""Script to write the cycle 261021 aberration tables from STPSF in the layout read by 
+"""Script to write the cycle 261021 aberration tables from STPSF in the layout read by
 ``convert_cy261021.py``.
 
 The cycle 261021 Zernike tables can be found in the STPSF data files (version 2.3.0),
