@@ -1,4 +1,4 @@
-"""Script to write the cycle 261021 aberration tables from STPSF in the layout read by ``convert_z210.py``.
+"""Script to write the cycle 261021 aberration tables from STPSF in the layout read by ``convert_cy261021.py``.
 
 The cycle 261021 Zernike tables can be found in the STPSF data files (version 2.3.0),
 after downloading look at the folder ``stpsf-data/WFI/aberrations/``, there are files
@@ -10,8 +10,8 @@ after downloading look at the folder ``stpsf-data/WFI/aberrations/``, there are 
   center, FPA axes.
 - ``global_x``, ``global_y`` = SCA center (``psfsim.wfi_data.scapos``) + local.
 - Zernikes are converted from meters -> waves and wavelength from nm -> microns.
-- Only keep one wavelength per file (the effective wavelength), as this is the 
-  only one ``extract_basis_coefs``
+- Only keep one wavelength per file (the effective wavelength), as this is the
+  only one ``extract_basis_coefs`` uses.
  uses.
  - The tables' own field-angle columns are not used: the fit takes the field angles from the SIAF.
 
@@ -76,6 +76,6 @@ for filter in wfi_filters:
     np.savetxt(outfile, out, delimiter=",", header=",".join(names), comments="", fmt=fmt)
 
     print(
-        f"""FILTER {filter}{wfi_filters[filter]}: {len(sca)} points, {wavelength:.4f} 
-        micron, Z1-Z{jmax} -> {outfile}"""
+        f"FILTER {filter}{wfi_filters[filter]}: {len(sca)} points, {wavelength:.4f} micron, "
+        f"Z1-Z{jmax} -> {outfile}"
     )
