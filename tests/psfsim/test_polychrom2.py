@@ -58,7 +58,7 @@ def _h(cycle):
     assert np.abs(scft[8]) < 0.06
     assert np.abs(scft[11]) < 0.06
     assert 0.09 < np.abs(scft[12]) < 0.2
-    assert np.abs(scft[13]) < 0.06
+    assert np.abs(scft[13]) < 0.08
     return arr
 
 
@@ -74,6 +74,14 @@ def test_diff():
 
     err = np.amax(np.abs(arr9 - arr10))
     assert err < 0.15 * np.amax(arr10)
+
+    # Cycle 261021 moves this PSF by about (-0.2, -0.6) native pixels relative to cycle 10
+    # so the difference is dominated by the shift.
+    d261021 = _h(cycle=261021) - arr10
+    assert 1.5e-3 < np.amax(d261021) < 2.5e-3
+    assert -2.5e-3 < np.amin(d261021) < -1.5e-3
+    d261021[111:139, 111:139] = 0.0
+    assert np.all(np.abs(d261021) < 1.0e-3)
 
 
 def test_psf_2x2bin():

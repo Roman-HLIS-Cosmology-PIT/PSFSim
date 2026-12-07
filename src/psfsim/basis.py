@@ -434,3 +434,15 @@ basis_set_cy10 = RomanBasisSet(
 #        "M2": {"ORDER": 6, "SKIP": 3},
 #        "FM1": {"ORDER": 8, "SKIP": 3},
 #        "FM2": {"ORDERX": 5, "ORDERY": 4},
+
+# Cycle 261021 aberrations include higher order Zernikes (Z1 ... Z210)
+# We therefore extend the ORDER of M1 from 6, used for Cycle 10, to 19
+# in order to account for the higher order aberrations.
+basis_set_cy261021 = RomanBasisSet(
+    {
+        "M1": {"ORDER": 19, "SKIP": 2},
+        "M3": {"ORDERX": 5, "ORDERY": 4, "SKIP": 3},
+        "FPA": {"ORDER": 1},
+        "S1": {"ORDER": 6, "SKIP": 2},
+    }
+)

@@ -15,6 +15,12 @@ Added features include position dependent pupil mask, detector effects, Zernike 
 
 Most code lives in ``PSFObject.py``, but it may also be useful to look at ``opticsPSF.py`` and ``filter_detector_properties.py``.
 
+Available cycles:
+
+- Cycle 9
+- Cycle 10 (pre-launch, added ray trace)
+- Cycle 261021 (SIAF update)
+
 Additional information:
 
 - `Model description <docs/model.rst>`_.

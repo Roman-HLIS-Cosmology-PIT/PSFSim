@@ -33,7 +33,9 @@ def _from_angle_to_fpa(xan, yan, wavelength=0.48):
     return (np.sum(xterms), np.sum(yterms))
 
 
-def from_angle_to_fpa(xan, yan, wavelength=0.48, ray_trace=True, use_filter="H", idealgeom=False):
+def from_angle_to_fpa(
+    xan, yan, wavelength=0.48, ray_trace=True, use_filter="H", idealgeom=False, cycle=0, force_sca=None
+):
     """
     Full transformation from field angle to FPA position.
 
@@ -49,6 +51,11 @@ def from_angle_to_fpa(xan, yan, wavelength=0.48, ray_trace=True, use_filter="H",
         One-character code for which filter to use.
     idealgeom : bool, optional
         Forces the design model rather than with the best-fit offsets.
+    cycle : int, optional
+        The cycle number to use if including perturbations (default is 0 = no perturbations).
+    force_sca : int, optional
+        If given, force the ray trace to project onto the plane of the indicated SCA (1..18).
+        The default is to choose the SCA closest to where that ray lands.
 
     Returns
     -------
@@ -61,7 +68,9 @@ def from_angle_to_fpa(xan, yan, wavelength=0.48, ray_trace=True, use_filter="H",
         return _from_angle_to_fpa(xan, yan, wavelength=wavelength)
 
     # below here, we are doing the ray tracing
-    xpos = _RomanRayBundle(xan, yan, 16, use_filter, idealgeom=idealgeom).x_out
+    xpos = _RomanRayBundle(
+        xan, yan, 16, use_filter, idealgeom=idealgeom, cycle=cycle, force_sca=force_sca
+    ).x_out
     return (xpos[0], xpos[1])
 
 
@@ -94,7 +103,9 @@ def _from_fpa_to_angle(fpapos, wavelength=0.48):
     return (np.sum(xterms), np.sum(yterms))
 
 
-def from_fpa_to_angle(fpapos, wavelength=0.48, ray_trace=True, use_filter="H", idealgeom=False):
+def from_fpa_to_angle(
+    fpapos, wavelength=0.48, ray_trace=True, use_filter="H", idealgeom=False, cycle=0, force_sca=None
+):
     """
     Full transformation from FPA position to field angle.
 
@@ -110,6 +121,12 @@ def from_fpa_to_angle(fpapos, wavelength=0.48, ray_trace=True, use_filter="H", i
         One-character code for which filter to use.
     idealgeom : bool, optional
         Forces the design model rather than with the best-fit offsets.
+    cycle : int, optional
+        The cycle number to use if including perturbations (default is 0 = no perturbations).
+        Use the same cycle as the PSF, so that the field angle lands on `fpapos` in that model.
+    force_sca : int, optional
+        If given, force the ray trace to project onto the plane of the indicated SCA (1..18).
+        The default is to choose the SCA closest to where that ray lands.
 
     Returns
     -------
@@ -124,7 +141,9 @@ def from_fpa_to_angle(fpapos, wavelength=0.48, ray_trace=True, use_filter="H", i
 
     # iterate until we find a field position in the right place
     for _ in range(4):
-        xpos = _RomanRayBundle(xan, yan, 16, use_filter, idealgeom=idealgeom).x_out
+        xpos = _RomanRayBundle(
+            xan, yan, 16, use_filter, idealgeom=idealgeom, cycle=cycle, force_sca=force_sca
+        ).x_out
         xerr = fpapos[0] - xpos[0]
         yerr = fpapos[1] - xpos[1]
         xan += xerr * 0.0030556
