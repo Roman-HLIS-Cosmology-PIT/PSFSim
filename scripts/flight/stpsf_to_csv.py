@@ -10,7 +10,8 @@ after downloading look at the folder ``stpsf-data/WFI/aberrations/``, there are 
   center, FPA axes.
 - ``global_x``, ``global_y`` = SCA center (``psfsim.wfi_data.scapos``) + local.
 - Zernikes are converted from meters -> waves and wavelength from nm -> microns.
-- Only keep one wavelength per file (the effective wavelength), as this is the only one ``extract_basis_coefs``
+- Only keep one wavelength per file (the effective wavelength), as this is the 
+  only one ``extract_basis_coefs``
  uses.
  - The tables' own field-angle columns are not used: the fit takes the field angles from the SIAF.
 
@@ -75,5 +76,6 @@ for filter in wfi_filters:
     np.savetxt(outfile, out, delimiter=",", header=",".join(names), comments="", fmt=fmt)
 
     print(
-        f"FILTER {filter}{wfi_filters[filter]}: {len(sca)} points, {wavelength:.4f} micron, Z1-Z{jmax} -> {outfile}"
+        f"""FILTER {filter}{wfi_filters[filter]}: {len(sca)} points, {wavelength:.4f} 
+        micron, Z1-Z{jmax} -> {outfile}"""
     )
