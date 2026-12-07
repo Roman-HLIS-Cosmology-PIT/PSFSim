@@ -1,5 +1,9 @@
 """Script to write the cycle 261021 aberration tables from STPSF in the layout read by
+<<<<<<< HEAD
 ``convert_cy261021.py``.
+=======
+``convert_cy261021.py``.git p
+>>>>>>> 4db04da (Pulled previous change)
 
 The cycle 261021 Zernike tables can be found in the STPSF data files (version 2.3.0),
 after downloading look at the folder ``stpsf-data/WFI/aberrations/``, there are files
