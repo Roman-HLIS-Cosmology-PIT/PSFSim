@@ -37,9 +37,7 @@ class PSFObject:
         The oversampling factor for the PSF (number of samples per native pixel).
     use_filter : str, optional
         The filter configuration to use (1-character code).
-    npix_boundary : int, optional
-        ?
-    use_postage_stamp_size : int, optional
+    pupil_stamp_size : int, optional
         Force pupil postage stamp size instead of internal calculation. In native pixels.
     ray_trace : bool, optional
         Whether to use ray tracing. (Only turn off for testing.)
@@ -79,6 +77,8 @@ class PSFObject:
     ghost : bool, optional
         Whether to include the ghost path from refraction in the optical filter.
         Default: False. Only can be true if ray_trace=True.
+    idealmirror : bool, optional
+        Whether to use an ideal mirror in the optical model. Default: False.
     perturbations : dict, optional
         If provided, replaces the default perturbations in the cycle model. Should contain the keys:
 
@@ -87,6 +87,8 @@ class PSFObject:
         - ``basis``: psfsim.basis.RomanBasisSet
 
           The number of basis modes, ``basis.N``, must equal the number of entries in ``arr``.
+    ice_thickness : float, optional
+        The thickness (in microns) of the ice layer located on the detector. Default: 0.0
 
     Attributes
     ----------
@@ -121,22 +123,22 @@ class PSFObject:
         postage_stamp_size=31,
         ovsamp=10,
         use_filter="H",
-        npix_boundary=1,
         a_lanczos=3,
-        use_postage_stamp_size=None,
+        pupil_stamp_size=None,
         ray_trace=True,
         extra_aberrations=None,
         detector_thickness=2,
         zlen=20,
         interference_filter=None,
-        cycle=9,
+        cycle=261021,
         mjd=None,
         ghost=False,
+        idealmirror=False,
         perturbations=None,
+        ice_thickness=0.0,
     ):
         self.wavelength = wavelength
         self.ghost = ghost
-        self.npix_boundary = npix_boundary
 
         if (not ray_trace) and (self.ghost):
             raise ValueError("Ghost path requires ray_trace=True")
@@ -148,25 +150,31 @@ class PSFObject:
                 [0.163, 0.137, 0.084, 0.010, 0.008],
                 1,
             )
+        interference_filter.add_ice_layer(t_ice=ice_thickness)
         self.interference_filter = interference_filter
-
-        self.postage_stamp_size = postage_stamp_size
         self.detector_thickness = detector_thickness
         self.z_array = np.linspace(0, detector_thickness, zlen)
         self.ovsamp = ovsamp
         # The following sets the ulen of the GeometricOptics object based on
-        # use_postage_stamp_size when an explicit native-pixel size is provided.
+        # pupil_stamp_size when an explicit native-pixel size is provided.
         self.ulen = 2048  # default value
-        if use_postage_stamp_size is not None:
-            if isinstance(use_postage_stamp_size, bool) or not isinstance(
-                use_postage_stamp_size, (int | np.integer)
-            ):
+        if pupil_stamp_size is not None:
+            if isinstance(pupil_stamp_size, bool) or not isinstance(pupil_stamp_size, (int | np.integer)):
                 raise TypeError(
-                    "use_postage_stamp_size must be a positive integer number of native pixels or None."
+                    "pupil_stamp_size must be a positive integer number of native pixels or None."
                 )
-            if use_postage_stamp_size <= 0:
-                raise ValueError("use_postage_stamp_size must be a positive integer number of native pixels.")
-            self.ulen = use_postage_stamp_size * self.ovsamp
+            if pupil_stamp_size <= 0:
+                raise ValueError("pupil_stamp_size must be a positive integer number of native pixels.")
+            self.ulen = pupil_stamp_size * self.ovsamp
+
+        if (
+            postage_stamp_size is not None
+            and isinstance(postage_stamp_size, (int | np.integer))
+            and postage_stamp_size > 0
+        ):
+            self.postage_stamp_size = postage_stamp_size
+        else:
+            self.postage_stamp_size = pupil_stamp_size
 
         self.optics = GeometricOptics(
             scanum,
@@ -181,6 +189,7 @@ class PSFObject:
             cycle=cycle,
             mjd=mjd,
             ghost=ghost,
+            idealmirror=idealmirror,
             perturbations=perturbations,
         )
         self.ux, self.uy = (
@@ -235,6 +244,10 @@ class PSFObject:
         ph = np.outer(x_minus, x_minus)  # phase required to translate fft to center
 
         self.prefactor = prefactor * ph
+
+        # storing so they are not recomputed when calculating ice response
+        self.TE_TM_h_polarized = None
+        self.TE_TM_v_polarized = None
 
         # self.MTF_array = diffusion_green(self.sX, self.sY)
 
@@ -384,13 +397,17 @@ class PSFObject:
             self.get_optical_psf()
 
         # Get the TE and TM mode amplitudes for the h-polarized and v-polarized E-fields
-        TE_TM_h_polarized = polarisation_mode_decomposition(self.ux, self.uy, self.E_FPA_h_polarized, sgn=1)
-        TE_TM_v_polarized = polarisation_mode_decomposition(self.ux, self.uy, self.E_FPA_v_polarized, sgn=1)
+        self.TE_TM_h_polarized = polarisation_mode_decomposition(
+            self.ux, self.uy, self.E_FPA_h_polarized, sgn=1
+        )
+        self.TE_TM_v_polarized = polarisation_mode_decomposition(
+            self.ux, self.uy, self.E_FPA_v_polarized, sgn=1
+        )
 
-        A_TE_h = TE_TM_h_polarized["TE"]
-        A_TM_h = TE_TM_h_polarized["TM"]
-        A_TE_v = TE_TM_v_polarized["TE"]
-        A_TM_v = TE_TM_v_polarized["TM"]
+        A_TE_h = self.TE_TM_h_polarized["TE"]
+        A_TM_h = self.TE_TM_h_polarized["TM"]
+        A_TE_v = self.TE_TM_v_polarized["TE"]
+        A_TM_v = self.TE_TM_v_polarized["TM"]
 
         # Obtain the integrated intensity in the detector for the h-polarized and v-polarized E-fields
         # by calling get_Intensity_from_E with the corresponding TE and TM mode amplitudes for
@@ -505,14 +522,16 @@ class PSFObject:
 
         self.detector_image = intensity_to_image(
             self.Intensity_in_detector,
-            x_in=self.x_A,
-            y_in=self.y_A,
-            x_out=x_out,
-            y_out=y_out,
+            x_in=-self.x_A,
+            y_in=-self.y_A,
+            x_out=-x_out,
+            y_out=-y_out,
             n_out=self.postage_stamp_size * self.ovsamp,
             dx=self.dx,
             reflect=reflect,
             tophat=tophat,
         )
+        # - signs are because we have the positions in FPA coordinates but images
+        # are indexed in Analysis coordinates
 
         return

@@ -22,8 +22,10 @@ def _h(cycle):
 
     # This will go out of the bandpass, and since req_in_band is True
     # by default the final wavelengths don't get used.
-    p = psfsim.polychrom.PolychromaticPSF(6, 12.1, -2.2, np.linspace(1.4, 1.9, 6))
-    arr = p.compute_poly_psf(use_filter="H", ovsamp=8, use_postage_stamp_size=80, cycle=cycle)
+    p = psfsim.polychrom.PolychromaticPSF(6, 12.1, -2.2, np.linspace(1.4, 1.9, 6), frame="analysis")
+    arr = p.compute_poly_psf(
+        use_filter="H", ovsamp=8, postage_stamp_size=31, pupil_stamp_size=80, cycle=cycle, centerpix=False
+    )
 
     # These are to alert us to things that change.
     # If you do a big enough model update, they might fail,
@@ -45,17 +47,18 @@ def _h(cycle):
         sc[i] += arr[yi, xi + 1] * xf * (1 - yf) + arr[yi + 1, xi + 1] * xf * yf
     sc /= np.mean(sc)
     scft = np.fft.ifft(sc)
-    # for i in range(N//2+1): print(f"{scft[i].real:8.5f} {scft[i].imag:8.5f} {np.abs(scft[i]):8.5f}")
+    for i in range(N // 2 + 1):
+        print(f"{scft[i].real:8.5f} {scft[i].imag:8.5f} {np.abs(scft[i]):8.5f}")
 
     # expect lots of m=6 and m=12, less of the others
-    assert np.abs(scft[4]) < 0.075
-    assert np.abs(scft[5]) < 0.075
-    assert 0.1 < np.abs(scft[6]) < 0.2
-    assert np.abs(scft[7]) < 0.075
-    assert np.abs(scft[8]) < 0.075
-    assert np.abs(scft[11]) < 0.075
-    assert 0.1 < np.abs(scft[12]) < 0.2
-    assert np.abs(scft[13]) < 0.075
+    assert np.abs(scft[4]) < 0.06
+    assert np.abs(scft[5]) < 0.06
+    assert 0.09 < np.abs(scft[6]) < 0.2
+    assert np.abs(scft[7]) < 0.06
+    assert np.abs(scft[8]) < 0.06
+    assert np.abs(scft[11]) < 0.06
+    assert 0.09 < np.abs(scft[12]) < 0.2
+    assert np.abs(scft[13]) < 0.08
     return arr
 
 
@@ -72,6 +75,14 @@ def test_diff():
     err = np.amax(np.abs(arr9 - arr10))
     assert err < 0.15 * np.amax(arr10)
 
+    # Cycle 261021 moves this PSF by about (-0.2, -0.6) native pixels relative to cycle 10
+    # so the difference is dominated by the shift.
+    d261021 = _h(cycle=261021) - arr10
+    assert 1.5e-3 < np.amax(d261021) < 2.5e-3
+    assert -2.5e-3 < np.amin(d261021) < -1.5e-3
+    d261021[111:139, 111:139] = 0.0
+    assert np.all(np.abs(d261021) < 1.0e-3)
+
 
 def test_psf_2x2bin():
     """Test that 2x2 binning works."""
@@ -81,6 +92,7 @@ def test_psf_2x2bin():
         20.15,
         5.12,
         wavelengths=[1.7],
+        frame="analysis",
     )
 
     obj_lores = psfsim.polychrom.PolychromaticPSF(
@@ -88,6 +100,7 @@ def test_psf_2x2bin():
         20.15,
         5.12,
         wavelengths=[1.7],
+        frame="analysis",
     )
 
     psf_hires = obj_hires.compute_poly_psf(

@@ -76,9 +76,10 @@ def test_single_in_band_node_returns_monochromatic(patch_poly_deps):
         scay=0.0,
         wavelengths=[2.5, 1.2, 0.9],  # Only 1.2 micron is in-band
         sed=lambda wav: 99.0,
+        frame="analysis",
     )
 
-    out = p.compute_poly_psf(postage_stamp_size=1, ovsamp=2, use_filter="H")
+    out = p.compute_poly_psf(postage_stamp_size=1, ovsamp=2, use_filter="H", cycle=9)
 
     expected = np.array([[1.0, 0.0], [0.0, 1.2**2]], dtype=float)
     expected /= expected.sum()
@@ -186,8 +187,8 @@ def test_poly_h():
 
     # This will go out of the bandpass, and since req_in_band is True
     # by default the final wavelengths don't get used.
-    p = psfsim.polychrom.PolychromaticPSF(6, 12.1, -2.2, np.linspace(1.4, 1.9, 6))
-    arr = p.compute_poly_psf(use_filter="H", ovsamp=8, use_postage_stamp_size=80)
+    p = psfsim.polychrom.PolychromaticPSF(6, 12.105, -2.205, np.linspace(1.4, 1.9, 6), frame="analysis")
+    arr = p.compute_poly_psf(use_filter="H", ovsamp=8, postage_stamp_size=31, pupil_stamp_size=80, cycle=9)
 
     # These are to alert us to things that change.
     # If you do a big enough model update, they might fail,
@@ -209,40 +210,45 @@ def test_poly_h():
         sc[i] += arr[yi, xi + 1] * xf * (1 - yf) + arr[yi + 1, xi + 1] * xf * yf
     sc /= np.mean(sc)
     scft = np.fft.ifft(sc)
-    # for i in range(N//2+1): print(f"{scft[i].real:8.5f} {scft[i].imag:8.5f} {np.abs(scft[i]):8.5f}")
+    for i in range(N // 2 + 1):
+        print(f"{scft[i].real:8.5f} {scft[i].imag:8.5f} {np.abs(scft[i]):8.5f}")
 
     # expect lots of m=6 and m=12, less of the others
-    assert np.abs(scft[4]) < 0.075
-    assert np.abs(scft[5]) < 0.075
-    assert 0.1 < np.abs(scft[6]) < 0.2
-    assert np.abs(scft[7]) < 0.075
-    assert np.abs(scft[8]) < 0.075
-    assert np.abs(scft[11]) < 0.075
-    assert 0.1 < np.abs(scft[12]) < 0.2
-    assert np.abs(scft[13]) < 0.075
+    assert np.abs(scft[4]) < 0.06
+    assert np.abs(scft[5]) < 0.06
+    assert 0.09 < np.abs(scft[6]) < 0.2
+    assert np.abs(scft[7]) < 0.06
+    assert np.abs(scft[8]) < 0.06
+    assert np.abs(scft[11]) < 0.06
+    assert 0.09 < np.abs(scft[12]) < 0.2
+    assert np.abs(scft[13]) < 0.06
 
     # Tests for simple exceptions
     with pytest.raises(ValueError, match="wavelengths must be a non-empty 1D sequence in microns."):
-        p2 = psfsim.polychrom.PolychromaticPSF(6, 12.1, -2.2, np.linspace(1.4, 1.9, 6).reshape((2, 3)))
-        p2.compute_poly_psf(use_filter="H", ovsamp=8)
+        p2 = psfsim.polychrom.PolychromaticPSF(
+            6, 12.1, -2.2, np.linspace(1.4, 1.9, 6).reshape((2, 3)), frame="analysis"
+        )
+        p2.compute_poly_psf(use_filter="H", ovsamp=8, cycle=9)
     with pytest.raises(ValueError, match="wavelengths must be unique values for trapezoidal integration."):
-        p2 = psfsim.polychrom.PolychromaticPSF(6, 12.1, -2.2, np.full((5,), 1.3))
-        p2.compute_poly_psf(use_filter="H", ovsamp=8)
+        p2 = psfsim.polychrom.PolychromaticPSF(6, 12.1, -2.2, np.full((5,), 1.3), frame="analysis")
+        p2.compute_poly_psf(use_filter="H", ovsamp=8, cycle=9)
     with pytest.raises(ValueError, match=r"^Filter"):
-        p.compute_poly_psf(use_filter="doesntexist", ovsamp=8)
+        p.compute_poly_psf(use_filter="doesntexist", ovsamp=8, cycle=9)
 
 
 def test_poly_with_ghost():
     """Simple H-band test with ghost path enabled."""
 
-    p = psfsim.polychrom.PolychromaticPSF(6, 12.1, -2.2, np.linspace(1.4, 1.9, 2), ghost=True)
+    p = psfsim.polychrom.PolychromaticPSF(
+        6, 12.1, -2.2, np.linspace(1.4, 1.9, 2), ghost=True, frame="analysis"
+    )
     arr = p.compute_poly_psf(use_filter="H", ovsamp=4, cycle=10, postage_stamp_size=241)
 
     assert 1e-5 <= np.amax(arr) / np.sum(arr) <= 1e-4
     assert np.all(arr[442:522, 442:522] < 0.3 * np.amax(arr))
 
     with pytest.raises(ValueError, match=r"^ghost"):
-        p.compute_poly_psf(use_filter="H", ovsamp=4, use_postage_stamp_size=80, ray_trace=False)
+        p.compute_poly_psf(use_filter="H", ovsamp=4, pupil_stamp_size=80, ray_trace=False, cycle=9)
 
     with pytest.raises(ValueError, match=r"^ghost must be False"):
         p.compute_poly_psf(use_filter="H", ovsamp=4, cycle=9, postage_stamp_size=241)
@@ -253,7 +259,7 @@ def test_poly_with_ghost():
     alist = []
     ctr = []
     for j in range(n_im):
-        p = psfsim.polychrom.PolychromaticPSF(16, 0, 0, np.array([wl[j]]), ghost=True)
+        p = psfsim.polychrom.PolychromaticPSF(16, 0, 0, np.array([wl[j]]), ghost=True, frame="analysis")
         alist.append(p.compute_poly_psf(use_filter="W", ovsamp=4, cycle=10, postage_stamp_size=241))
 
         moms = galsim.Image(gaussian_filter(alist[j], 5)[460:504, 460:504]).FindAdaptiveMom()
@@ -264,3 +270,36 @@ def test_poly_with_ghost():
     print(dx, dy)
     assert 4.5 < dx < 6.5
     assert 1.0 < dy < 2.0
+
+
+def test_add_ice():
+    """test of computing polychromatic PSF with ice layer"""
+    use_filter = "H"
+    scanum = 1
+    scax, scay = 2044, 2044
+    wavelengths = np.linspace(1.4, 1.8, 2)
+    psf = psfsim.polychrom.PolychromaticPSF(scanum, scax, scay, wavelengths)
+    t_ice = 0.1  # microns
+    # check that it runs with non-zero thickness
+    psf_arr_ice = psf.compute_poly_psf(ice_thickness=t_ice, use_filter=use_filter)
+
+    # dummy function to test passing a callable function to get ice response
+    def ice_function(scanum, scax, scay, wave, ice_thickness):
+        return 1
+
+    # check this returns the same as no ice layer
+    psf_arr_ice = psf.compute_poly_psf(ice_thickness=t_ice, ice_response=ice_function, use_filter=use_filter)
+    psf_arr_noice = psf.compute_poly_psf(use_filter=use_filter)
+    abs_diff = np.abs(psf_arr_ice - psf_arr_noice)
+    assert np.max(abs_diff) < 1e-5
+
+
+def test_optical_only():
+    """test use of optical_only in polychromatic PSF"""
+    use_filter = "H"
+    scanum = 1
+    scax, scay = 2044, 2044
+    wavelengths = np.linspace(1.4, 1.8, 2)
+    psf = psfsim.polychrom.PolychromaticPSF(scanum, scax, scay, wavelengths)
+    # just check that it runs properly
+    psf.compute_poly_psf(optical_psf_only=True, use_filter=use_filter)

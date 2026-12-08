@@ -74,14 +74,14 @@ def test_extraction(tmp_path):
         c = 1
 
     assert np.all(np.abs(data[:49, :]) < 1e-4)
-    assert np.all(np.abs(data[-27:, :]) < 1e-4)
-    assert np.count_nonzero(np.abs(data) > 1e-4) > 0
+    assert np.all(np.abs(data[-27:, :]) < 1e-3)
+    assert np.count_nonzero(np.abs(data[:-27]) > 1e-4) > 0
 
     # some checks on the data
     assert np.all(np.abs(data) < 1e-3)
     assert np.allclose(data[:nmin, 0], data[:nmin, 1])
 
     # these you might have to update if you change the model
-    assert -25 < 1.0e6 * data[0, 0] < -23
-    assert -22 < 1.0e6 * data[nmin, 0] < -20
-    assert -1 < 1.0e6 * data[nmin, 1] < 1
+    assert 32 < 1.0e6 * data[0, 0] < 33
+    assert -0.8 < 1.0e6 * data[nmin, 0] < -0.6
+    assert -150 < 1.0e6 * data[nmin, 1] < -100

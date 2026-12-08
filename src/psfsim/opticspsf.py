@@ -8,8 +8,8 @@ import pandas as pd
 from astropy.io import fits
 
 from . import wfi_data, zernike
-from .basis import basis_set_cy10
-from .perturbations import cycle10_perturbations
+from .basis import basis_set_cy10, basis_set_cy261021
+from .perturbations import cycle10_perturbations, cycle261021_perturbations
 from .romantrace import RomanRayBundle, fratio_scale
 from .wfi_coordinate_transformations import from_fpa_to_angle, from_sca_to_fpa
 
@@ -204,6 +204,8 @@ class GeometricOptics:
     ghost : bool, optional
         Whether to include the ghost path from refraction in the optical filter.
         Default: False. Only can be true if ray_trace=True.
+    idealmirror : bool, optional
+        Whether to use an ideal mirror in the optical model. Default: False.
     perturbations : dict, optional
         If provided, replaces the default perturbations in the cycle model. Should contain the keys:
 
@@ -240,6 +242,8 @@ class GeometricOptics:
     ghost : bool
         Whether to include the ghost path from refraction in the optical filter.
         Default: False. Only can be true if ray_trace=True.
+    idealmirror : bool
+        Whether to use an ideal mirror in the optical model. Default: False.
 
     Methods
     -------
@@ -271,9 +275,10 @@ class GeometricOptics:
         ray_trace=True,
         pixelsampling=1.00,
         a_lanczos=3,
-        cycle=9,
+        cycle=261021,
         mjd=None,
         ghost=False,
+        idealmirror=False,
         perturbations=None,
     ):
         # sca position in mm
@@ -284,6 +289,7 @@ class GeometricOptics:
         self.pupilLength = 18751.5  # in mm
         self.samplingwidth = (self.wavelength / self.dsX) * self.pupilLength  # in mm for raytrace
         self.ghost = ghost
+        self.idealmirror = idealmirror
 
         self.scanum = scanum
         self.scax = scax
@@ -312,7 +318,12 @@ class GeometricOptics:
 
         # Get angular coordinates
         self.xan, self.yan = from_fpa_to_angle(
-            self.posOut, wavelength=self.wavelength, ray_trace=ray_trace, use_filter=use_filter
+            self.posOut,
+            wavelength=self.wavelength,
+            ray_trace=ray_trace,
+            use_filter=use_filter,
+            cycle=cycle,
+            force_sca=scanum,
         )
 
         self.use_filter = use_filter
@@ -323,6 +334,8 @@ class GeometricOptics:
         self.perturbations = None
         if cycle == 10:
             self.perturbations = {"arr": cycle10_perturbations(use_filter), "basis": basis_set_cy10}
+        if cycle == 261021:
+            self.perturbations = {"arr": cycle261021_perturbations(use_filter), "basis": basis_set_cy261021}
         if perturbations is not None:
             self.perturbations = perturbations
         if (cycle < 10) and (self.ghost):
@@ -431,7 +444,10 @@ class GeometricOptics:
                 wl=self.wavelength * 0.001,
                 hasE=True,
                 ghostpath=self.ghost,
+                idealmirror=self.idealmirror,
                 a_lanczos=self.a_lanczos,
+                cycle=self.cycle,
+                force_sca=self.scanum,
             )
             if self.ghost:
                 fit = u_from_xyi(raytrace)
@@ -501,6 +517,9 @@ class GeometricOptics:
                 a_lanczos=self.a_lanczos,
                 errs=self.perturbations,
                 ghostpath=self.ghost,
+                idealmirror=self.idealmirror,
+                cycle=self.cycle,
+                force_sca=self.scanum,
             )
 
             # Find bounding box of open pupil
@@ -544,6 +563,9 @@ class GeometricOptics:
                 jacobian=jacobian,
                 errs=self.perturbations,
                 ghostpath=self.ghost,
+                idealmirror=self.idealmirror,
+                cycle=self.cycle,
+                force_sca=self.scanum,
             )
 
             self.rb = self.rb.pad(self.ulen)
@@ -568,7 +590,7 @@ class GeometricOptics:
         The method is:
 
         - in Cycle 9, looks up the Zernike modes
-        - in Cycle 10, uses the perturbation model
+        - in Cycle 10 and above, uses the perturbation model
 
         Returns
         -------
@@ -579,7 +601,7 @@ class GeometricOptics:
         """
 
         # Cycle 10
-        if self.cycle == 10:
+        if self.cycle >= 10:
             # I don't expect people will use this, but it prevents an error.
             if not use_ray_trace:
                 warnings.warn("using Cycle 10 without ray trace!")
@@ -601,7 +623,11 @@ class GeometricOptics:
         # print(np.where(mask1 == True))
         localx = mydata["local_x"][mask1]
         localy = mydata["local_y"][mask1]
-        points = np.stack((localx, localy)).T
+        # The aberrations in "wim_zernikes_cycle9.csv.gz" are given at positions local_x and local_y,
+        # which are in FPA coordinate frame (relative to the SCA center).
+        # Since self.scax, self.scay are in analysis frame, we must rotate the local_x and local_y
+        # by 180 degrees (equivalent to a minus sign in each) to land in the correct place.
+        points = np.stack((-localx, -localy)).T
         # print(points)
         path_diff = 0
         for i in range(22):
