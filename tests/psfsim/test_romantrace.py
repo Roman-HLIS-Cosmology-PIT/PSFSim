@@ -569,3 +569,31 @@ def test_geometric():
         ),
         atol=1.0e-3,
     )
+
+    # diffuser
+    pattern = np.zeros(18)
+    for sca in range(1, 19):
+        c = geometric_throughput.costheta_r2_s2(sca, 2043.5, 2043.5)
+        pattern[sca - 1] = c
+    print(np.round(pattern, 5))
+    assert np.allclose(
+        pattern[:9],
+        np.array([2.217, 2.13649, 2.04121, 2.19931, 2.12537, 2.03596, 2.16449, 2.10591, 2.02973]),
+        atol=1.0e-3,
+    )
+    assert np.allclose(pattern[:9], pattern[-9:], atol=1.0e-3)
+
+    # normalized areas
+    areas = []
+    for sca in range(1, 19):
+        s = f"{sca:2d}   "
+        for j in range(9):
+            x = 4087 * (j % 3) / 2.0
+            y = 4087 * (j // 3) / 2.0
+            a = geometric_throughput.geomarea_from_chip(sca, x, y, 128, 10, "K", norm=True)
+            s += f"{a/1.0e6:6.4f} "
+            areas.append(a)
+        print(s)
+    area_arr2 = np.array(areas).reshape((18, 9))
+    assert 0.98 < np.amin(area_arr2 / area_arr) < 0.99
+    assert 1.12 < np.amax(area_arr2 / area_arr) < 1.13

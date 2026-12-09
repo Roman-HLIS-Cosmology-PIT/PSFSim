@@ -54,7 +54,41 @@ def geomarea_from_field_point(xan, yan, raybundle_sidelength, cycle, filter):
     return throughput * width**2
 
 
-def geomarea_from_chip(sca, sci_x, sci_y, raybundle_sidelength, cycle, filter):
+def costheta_r2_s2(sca, sci_x, sci_y):
+    """Get the inverse-square distance from the S2 location.
+
+    This is mainy used to get the Lambertian approximation for the diffuser illumination pattern.
+
+    Parameters
+    ----------
+    sca : int
+        The chip number (1-18).
+    sci_x, sci_y : float
+        The science coordinate position, with active pixel corners at (0, 0) and (4087, 4087).
+
+    Returns
+    -------
+    float
+        The inverse square distance in meters from the filter S2 location to the FPA location,
+        multiplied by cos(theta) where theta is the angle from the base ray (accounts for the
+        geometrical foreshortening).
+
+    """
+
+    x_fpa, y_fpa = from_sca_to_fpa(sca, 0.01 * (sci_x - 2043.5), -0.01 * (sci_y - 2043.5))
+    from_s2_to_fpa = np.array([x_fpa, -154.347291 + y_fpa, 655.770638])
+    tilt = 0.23116  # tilt of base ray in radians
+    from_s2_to_fpa[1:] = (
+        np.array([[np.cos(tilt), np.sin(tilt)], [-np.sin(tilt), np.cos(tilt)]]) @ from_s2_to_fpa[1:]
+    )
+
+    r = np.sqrt(np.sum(from_s2_to_fpa**2))
+    costheta = from_s2_to_fpa[2] / r
+    r *= 0.001  # convert to meters
+    return costheta / r**2
+
+
+def geomarea_from_chip(sca, sci_x, sci_y, raybundle_sidelength, cycle, filter, norm=False):
     """Gets the geometric area at an image position.
 
     Parameters
@@ -69,11 +103,15 @@ def geomarea_from_chip(sca, sci_x, sci_y, raybundle_sidelength, cycle, filter):
         The optical design/model cycle used.
     filter : str
         The filter as a 1-character code.
+    norm : bool, optional
+        Whether to normalize by a Lambertian spot at filter S2.
 
     Returns
     -------
     float
-        The geometrical area (excluding obstructions) in square millimeters.
+        If `norm` is False (default), the geometrical area (excluding obstructions) in square millimeters.
+
+        If `norm` is True, then divides by what you would get with a perfect diffuser at S2.
 
     """
 
@@ -97,4 +135,9 @@ def geomarea_from_chip(sca, sci_x, sci_y, raybundle_sidelength, cycle, filter):
         cycle=cycle,
         force_sca=sca,
     )
-    return geomarea_from_field_point(xan, yan, raybundle_sidelength, cycle, filter)
+    out = geomarea_from_field_point(xan, yan, raybundle_sidelength, cycle, filter)
+
+    if norm:
+        out /= costheta_r2_s2(sca, sci_x, sci_y) * 0.67369**2
+
+    return out
