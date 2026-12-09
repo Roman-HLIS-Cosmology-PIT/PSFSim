@@ -578,7 +578,7 @@ def test_geometric():
     print(np.round(pattern, 5))
     assert np.allclose(
         pattern[:9],
-        np.array([2.217, 2.13649, 2.04121, 2.19931, 2.12537, 2.03596, 2.16449, 2.10591, 2.02973]),
+        np.array([2.16547, 2.04984, 1.91924, 2.14461, 2.03763, 1.91457, 2.10458, 2.01763, 1.91142]),
         atol=1.0e-3,
     )
     assert np.allclose(pattern[:9], pattern[-9:], atol=1.0e-3)
@@ -595,5 +595,5 @@ def test_geometric():
             areas.append(a)
         print(s)
     area_arr2 = np.array(areas).reshape((18, 9))
-    assert 0.98 < np.amin(area_arr2 / area_arr) < 0.99
-    assert 1.12 < np.amax(area_arr2 / area_arr) < 1.13
+    assert 0.995 < np.amin(area_arr2 / area_arr) < 1.0
+    assert 1.2 < np.amax(area_arr2 / area_arr) < 1.22

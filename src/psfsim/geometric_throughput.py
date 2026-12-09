@@ -77,15 +77,16 @@ def costheta_r2_s2(sca, sci_x, sci_y):
 
     x_fpa, y_fpa = from_sca_to_fpa(sca, 0.01 * (sci_x - 2043.5), -0.01 * (sci_y - 2043.5))
     from_s2_to_fpa = np.array([x_fpa, -154.347291 + y_fpa, 655.770638])
+    r = np.sqrt(np.sum(from_s2_to_fpa**2))
+    costhetaprime = from_s2_to_fpa[2] / r
     tilt = 0.23116  # tilt of base ray in radians
     from_s2_to_fpa[1:] = (
         np.array([[np.cos(tilt), np.sin(tilt)], [-np.sin(tilt), np.cos(tilt)]]) @ from_s2_to_fpa[1:]
     )
 
-    r = np.sqrt(np.sum(from_s2_to_fpa**2))
     costheta = from_s2_to_fpa[2] / r
     r *= 0.001  # convert to meters
-    return costheta / r**2
+    return costheta * costhetaprime / r**2
 
 
 def geomarea_from_chip(sca, sci_x, sci_y, raybundle_sidelength, cycle, filter, norm=False):
