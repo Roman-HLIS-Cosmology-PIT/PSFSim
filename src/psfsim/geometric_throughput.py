@@ -55,7 +55,7 @@ def geomarea_from_field_point(xan, yan, raybundle_sidelength, cycle, filter):
 
 
 def costheta_r2_s2(sca, sci_x, sci_y):
-    """Get the inverse-square distance from the S2 location.
+    """Get the inverse-square distance from the S2 location, with cos theta factors.
 
     This is mainy used to get the Lambertian approximation for the diffuser illumination pattern.
 
@@ -70,8 +70,8 @@ def costheta_r2_s2(sca, sci_x, sci_y):
     -------
     float
         The inverse square distance in meters from the filter S2 location to the FPA location,
-        multiplied by cos(theta) where theta is the angle from the base ray (accounts for the
-        geometrical foreshortening).
+        multiplied by cos(theta) cos(theta') where theta is the angle from the base ray (accounts
+        for the geometrical foreshortening).
 
     """
 
