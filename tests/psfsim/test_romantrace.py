@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from psfsim import romantrace
+from psfsim import geometric_throughput, romantrace
 
 
 def test_romantrace():
