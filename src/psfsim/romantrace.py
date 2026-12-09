@@ -332,6 +332,7 @@ class RayBundle:
     save_bundle_history : bool, optional
         Adds location_history and momentum_history attributes to the ray bundle so it can track
         its locations and momenta along its path.
+
     Attributes
     ----------
     N : int
@@ -529,8 +530,8 @@ class RayBundle:
 
         self.save_bundle_history = save_bundle_history
         if save_bundle_history:
-            self.location_history = [self.x[:,:,1:4].copy()]
-            self.momentum_history = [self.p[:,:,1:4].copy()]
+            self.location_history = [self.x[:, :, 1:4].copy()]
+            self.momentum_history = [self.p[:, :, 1:4].copy()]
 
         # if requested, build the E-field
         if hasE:
@@ -619,8 +620,8 @@ class RayBundle:
             self.x = self.x + L[:, :, None] * self.p
             # also update histories if save_bundle_history set to True
             if self.save_bundle_history:
-                self.location_history.append(self.x[:,:,1:4].copy())
-                self.momentum_history.append(self.p[:,:,1:4].copy())
+                self.location_history.append(self.x[:, :, 1:4].copy())
+                self.momentum_history.append(self.p[:, :, 1:4].copy())
 
         pos_object = xs_[:, :, 1:3]
         dir_global = RayBundle.MV(Trf, norm)
@@ -1149,6 +1150,9 @@ def _RomanRayBundle(
     force_sca : int, optional
         If given, force the ray trace to project onto the plane of the indicated SCA (1..18).
         The default is to choose the SCA closest to where that ray lands.
+    save_bundle_history : bool, optional
+        Adds location_history and momentum_history attributes to the ray bundle so it can track
+        its locations and momenta along its path.
 
     Returns
     -------
