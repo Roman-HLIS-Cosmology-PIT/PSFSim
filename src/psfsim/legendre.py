@@ -1,8 +1,8 @@
 import numpy as np
-from .polychrom import PolychromaticPSF
-from scipy.special import legendre
 from astropy.io import fits
 from numpy.polynomial import legendre as legendre_poly
+
+from .polychrom import PolychromaticPSF
 
 
 def psfsim_to_legendre(
@@ -10,6 +10,9 @@ def psfsim_to_legendre(
     stamp_size=128,
     oversamp=6,
     legendre_order=2,
+    use_filter="H",
+    cycle=261021,
+    extra_aberrations=None,
     write_coeffs=False,
     coeffs_file=None,
 ):
@@ -17,8 +20,6 @@ def psfsim_to_legendre(
 
     Parameters
     ----------
-    psf_file : str
-        The path to the PSF file. -> ND: We probably don't need this anymore, might want to replace with zernikes or something...
     sca: int
         The sca number at which to draw the PSF (range: 1 to 18, inclusive).
     stamp_size: int, optional
@@ -27,12 +28,20 @@ def psfsim_to_legendre(
         The oversampling factor for the PSF stamp. Default is 6.
     legendre_order : int, optional
         Polynomial order for Legendre polynomial expansion. Default is 5.
-    normbox : int, optional
-        If given, normalizes the PSF to integrate to 1 in the specified box size (which may be
-        different from the region size used in Piff; we envision it will be larger if the PSF has
-        far wings that are not re-fit by Piff, e.g., from a physical model or fit to scattered
-        light in stacked bright stars, etc.).
-
+    use_filter : str, optional
+        The filter as a string (e.g., "H").
+    cycle : int, optional
+        The cycle number to draw from.
+    extra_aberrations: float array, optional
+        Parameters corresponding to zernike polynomials for introducing aberrations that
+        add to the optical path length and produce different aberrations. Supports up to
+        5 parameters (Z2, Z3, Z4, Z5, and Z6 in that order). The effects of each polynomial
+        are as follows:
+        Z2: horizontal centering
+        Z3: vertical centering
+        Z4: focus
+        Z5: astigmatism
+        Z6: also astigmatism
     write_coeffs : bool, optional
         Whether to write the coefficients to a file. Default is False.
     coeffs_file : str, optional
@@ -53,14 +62,11 @@ def psfsim_to_legendre(
     # Now, find the points at which you want to draw the PSF
     # which is given by the Gauss Legendre method. This should capture
     # the spatial variance in the PSF through the Legendre polynomials.
-    # ND: This first bit is just finding where to evaluate the true function to at various different points. It returns u,v and a set of weights.
 
     quad_points, quad_weights = legendre_poly.leggauss(legendre_order + 1)
     # transform quad_points from [-1,1] to [0, 4088]
-    # ND: We now transform from [-1,1] to pixel coordinates
     quad_coords = 2044.0 * quad_points + 2043.5
     # Precompute 1D Legendre basis functions at the quadrature points.
-    # ND: This computes the values of the functions at these points and then creates coefficients based on these values
     basis_functions = np.array(
         [legendre_poly.legval(quad_points, [0] * k + [1]) for k in range(legendre_order + 1)]
     )
@@ -68,28 +74,35 @@ def psfsim_to_legendre(
     coeffs = np.zeros(
         ((legendre_order + 1) ** 2, stamp_size * oversamp, stamp_size * oversamp), dtype=np.float32
     )
+
+    # get the wavelength range
+    wls = {
+        "R": (0.48, 0.76),
+        "Z": (0.76, 0.977),
+        "Y": (0.927, 1.192),
+        "J": (1.131, 1.454),
+        "H": (1.380, 1.774),
+        "F": (1.683, 2.0),
+        "K": (1.95, 2.3),
+        "W": (0.927, 2.0),
+    }
+    (wlmin, wlmax) = wls[use_filter]
+
     # Now, we draw the PSF at the given points.
-    # ND: At the specified points, we want to draw the true PSF now using PSFSim instead of Piff.
     for iu, x in enumerate(quad_coords):
         for iv, y in enumerate(quad_coords):
-            # KD: Won't need to do this since we're not reading in from piff
             # get sub-PSFs in each region
-            wavelengths = np.linspace(1.4, 1.8, 5)  # H - band
+            wavelengths = np.linspace(wlmin, wlmax, 5)
             psf = PolychromaticPSF(sca, x, y, wavelengths)
             stamp = psf.compute_poly_psf(
                 postage_stamp_size=stamp_size,
                 optical_psf_only=False,
                 pupil_stamp_size=stamp_size,
                 ovsamp=oversamp,
-                use_filter="H",
-                cycle=10,
+                use_filter=use_filter,
+                cycle=cycle,
                 reflect=False,
             )
-            # ND: this needs to be replaced with the PSFSim functions that I sent above. Also, I think we can simplify this a little bit for our use case without needing to loop through the oversamp, but worth checking with Chris.
-
-            # KD: can also ignore this, PSFSim has normalization we can call in
-            # normalization
-            # ND: this needs to be replaced with the PSFSim functions that I sent above.
 
             # For each pair of Legendre orders, update the corresponding coefficient image
             idx = 0
