@@ -1,8 +1,10 @@
 """Test functions for the filter."""
 
 import numpy as np
+import pytest
 from psfsim import filter_detector_properties as fdp
 from psfsim import polarisation_decomposition as poldec
+from psfsim.utils import prism_materials as pm
 
 
 def test_indices():
@@ -26,6 +28,16 @@ def test_indices():
     print(n_ice)
     for j in range(5):
         assert np.abs(n_ice[j] - n_target[j]) < 1e-3
+
+    # prism materials
+    n_caf2 = pm.index_caf2([0.5, 1.0, 2.0])
+    n_stih1 = pm.index_stih1([0.5, 1.0, 2.0])
+    assert np.allclose(n_caf2, np.array([1.4379, 1.4305, 1.4255]), atol=0.001)
+    assert np.allclose(n_stih1, np.array([1.7329, 1.6945, 1.6764]), atol=0.001)
+    with pytest.warns(UserWarning):
+        pm.index_caf2(0.1)
+    with pytest.warns(UserWarning):
+        pm.index_stih1(0.1)
 
 
 def test_rotation():
