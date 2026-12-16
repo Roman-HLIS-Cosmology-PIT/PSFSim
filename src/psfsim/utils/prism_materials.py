@@ -8,7 +8,7 @@ import numpy as np
 def index_caf2(wl):
     """Index of refraction of CaF2.
 
-    Based on fit to Project spreadsheet.
+    Based on fit to Project spreadsheet, RST-SYS-SPEC-0055, Revision E.
 
     Parameters
     ----------
@@ -38,7 +38,7 @@ def index_caf2(wl):
 def index_stih1(wl):
     """Index of refraction of S-TiH1 titanate glass.
 
-    Based on fit to Project spreadsheet.
+    Based on fit to Project spreadsheet, RST-SYS-SPEC-0055, Revision E.
 
     Parameters
     ----------
