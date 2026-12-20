@@ -169,6 +169,82 @@ def n_Infrasil301(wl, T=180.0):
     return np.sqrt(1 + np.sum(D[:3] * L**2 / (L**2 - D[-3:] ** 2)))
 
 
+def n_CaF2(wl, T=180.0):
+    """
+    Function to compute the index of refraction of CaF2.
+
+    Parameters
+    ----------
+    wl : float
+        Vacuum wavelength in millimeters.
+    T : float, optional
+        Temperature in Kelvin.
+
+    Returns
+    -------
+    float
+        The (real) index of refraction.
+
+    Notes
+    -----
+    Original reference is:
+    Sellmeier coefficients from Leviton, Frey, & Madison (2008)
+    arXiv:0805.0096
+
+    Valid in the Roman wavelength range.
+
+    """
+
+    data = np.array(
+        [
+            [1.04834, -3.32723e-03, 3.72693, 7.94375e-02, 0.258039, 34.0169],
+            [-2.21666e-04, 2.34683e-04, 1.49844e-02, -2.20758e-04, -2.12833e-03, 6.26867e-02],
+            [-6.73446e-06, 6.55744e-06, -1.47511e-04, 2.07862e-06, 1.20393e-05, -6.14541e-04],
+            [1.50138e-08, -1.47028e-08, 5.54293e-07, -9.60254e-09, -3.06973e-08, 2.31517e-06],
+            [-2.77255e-11, 2.75023e-11, -7.17298e-10, 1.31401e-11, 2.79793e-11, -2.99638e-09],
+        ]
+    )
+    D = data.T @ np.array([1, T, T**2, T**3, T**4])
+    L = wl * 1e3  # convert to microns
+    return np.sqrt(1 + np.sum(D[:3] * L**2 / (L**2 - D[-3:] ** 2)))
+
+
+def n_STIH1(wl, T=180.0):
+    """
+    Function to compute the index of refraction of Ohara S-TIH1 glass.
+
+    Parameters
+    ----------
+    wl : float
+        Vacuum wavelength in millimeters.
+    T : float, optional
+        Temperature in Kelvin. Present for API consistency with the other
+        material models; the catalog dispersion used here is room temperature.
+
+    Returns
+    -------
+    float
+        The (real) absolute index of refraction.
+
+    Notes
+    -----
+    Original reference is:
+    Ohara S-TIH1 catalog Sellmeier coefficients (relative index in air).
+    The relative index is converted to vacuum with n_air = 1.00027, as in
+    CHARMS comparisons of manufacturer data.
+
+    Valid in the Roman wavelength range.
+
+    """
+
+    # Catalog Sellmeier coefficients: n^2 - 1 = sum Ai λ^2 / (λ^2 - Bi)
+    A = np.array([1.60326759, 0.242980935, 1.81313592])
+    B = np.array([0.0118019139, 0.0591363658, 161.218747])
+    L = wl * 1e3  # convert to microns
+    n_rel = np.sqrt(1 + np.sum(A * L**2 / (L**2 - B)))
+    return n_rel * 1.00027
+
+
 ### end material data ###
 
 
